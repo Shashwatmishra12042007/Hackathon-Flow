@@ -5,475 +5,416 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StudySync — Hackathon Prototype</title>
 
-  <!--
-    ============================================================
-    JITSI EXTERNAL API
-    This script lets us embed a live video call room directly
-    inside our page using just a few lines of JavaScript.
-    ============================================================
-  -->
+  <!-- Jitsi External API — embeds a live video call room on the page -->
   <script src="https://meet.jit.si/external_api.js"></script>
 
   <style>
-    /* --------------------------------------------------------
-       GLOBAL RESET & BASE STYLES
-       Sets consistent box-sizing and removes default margins.
-    -------------------------------------------------------- */
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: #0f172a;    /* Deep navy background */
-      color: #e2e8f0;         /* Light grey text */
+      background: #0f172a;
+      color: #e2e8f0;
       min-height: 100vh;
     }
 
-    /* --------------------------------------------------------
-       HEADER BAR
-    -------------------------------------------------------- */
-    header {
-      background: #1e293b;
-      padding: 1rem 2rem;
-      border-bottom: 2px solid #334155;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    header h1 {
-      font-size: 1.5rem;
-      color: #38bdf8;   /* Sky blue accent */
-      font-weight: 700;
-      letter-spacing: -0.5px;
-    }
-
-    header .badge {
-      background: #0ea5e9;
-      color: #fff;
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    /* --------------------------------------------------------
-       LOGIN OVERLAY
-       Covers the whole screen until the user logs in.
-       Once logged in, we hide this with JavaScript.
-    -------------------------------------------------------- */
+    /* ── LOGIN OVERLAY ─────────────────────────────────────────── */
     #login-overlay {
-      position: fixed;
-      inset: 0;               /* top: 0, right: 0, bottom: 0, left: 0 */
+      position: fixed; inset: 0;
       background: rgba(15, 23, 42, 0.97);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;           /* Sit on top of everything */
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
     }
-
     .login-card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 2.5rem 2rem;
-      width: 100%;
-      max-width: 380px;
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 16px; padding: 2.5rem 2rem;
+      width: 100%; max-width: 380px;
       box-shadow: 0 25px 50px rgba(0,0,0,0.5);
     }
-
-    .login-card h2 {
-      font-size: 1.4rem;
-      color: #f1f5f9;
-      margin-bottom: 0.4rem;
-    }
-
-    .login-card p {
-      color: #94a3b8;
-      font-size: 0.875rem;
-      margin-bottom: 1.5rem;
-    }
-
+    .login-card h2 { font-size: 1.4rem; color: #f1f5f9; margin-bottom: 0.4rem; }
+    .login-card p  { color: #94a3b8; font-size: 0.875rem; margin-bottom: 1.5rem; }
     .login-card label {
-      display: block;
-      font-size: 0.8rem;
-      color: #94a3b8;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 0.3rem;
+      display: block; font-size: 0.8rem; color: #94a3b8;
+      font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.5px; margin-bottom: 0.3rem;
     }
-
     .login-card input {
-      width: 100%;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 0.65rem 0.9rem;
-      color: #e2e8f0;
-      font-size: 0.95rem;
-      margin-bottom: 1rem;
-      outline: none;
-      transition: border-color 0.2s;
+      width: 100%; background: #0f172a; border: 1px solid #334155;
+      border-radius: 8px; padding: 0.65rem 0.9rem;
+      color: #e2e8f0; font-size: 0.95rem; margin-bottom: 1rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    .login-card input:focus { border-color: #38bdf8; }
+    #login-error { color: #f87171; font-size: 0.85rem; margin-top: 0.75rem; text-align: center; min-height: 1.2em; }
+
+    /* ── SHARED BUTTON ──────────────────────────────────────────── */
+    .primary-btn {
+      width: 100%; background: #0ea5e9; color: #fff; border: none;
+      border-radius: 8px; padding: 0.75rem; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; transition: background 0.2s, transform 0.1s;
+    }
+    .primary-btn:hover  { background: #0284c7; }
+    .primary-btn:active { transform: scale(0.98); }
+    .primary-btn:disabled { background: #334155; cursor: not-allowed; }
+
+    /* ── HEADER ─────────────────────────────────────────────────── */
+    header {
+      background: #1e293b; padding: 0.75rem 1.5rem;
+      border-bottom: 2px solid #334155;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 52px;
+    }
+    .header-left { display: flex; align-items: center; gap: 0.6rem; }
+    header h1    { font-size: 1.3rem; color: #38bdf8; font-weight: 700; }
+    .badge {
+      background: #0ea5e9; color: #fff; font-size: 0.6rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px;
     }
 
-    .login-card input:focus {
-      border-color: #38bdf8;
-    }
-
-    /* --------------------------------------------------------
-       SHARED BUTTON STYLE
-    -------------------------------------------------------- */
-    button.primary-btn {
-      width: 100%;
-      background: #0ea5e9;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 0.75rem;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-    }
-
-    button.primary-btn:hover { background: #0284c7; }
-    button.primary-btn:active { transform: scale(0.98); }
-    button.primary-btn:disabled { background: #334155; cursor: not-allowed; }
-
-    #login-error {
-      color: #f87171;
-      font-size: 0.85rem;
-      margin-top: 0.75rem;
-      text-align: center;
-      min-height: 1.2em;
-    }
-
-    /* --------------------------------------------------------
-       MAIN APP LAYOUT
-       Hidden until the user logs in.
-       Split into two panels side by side.
-    -------------------------------------------------------- */
-    #app {
-      display: none;            /* Hidden by default; JS shows it on login */
-      height: calc(100vh - 60px);
-    }
-
-    .split-layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;   /* Two equal columns */
-      height: 100%;
-      gap: 0;
-    }
-
-    /* --------------------------------------------------------
-       LEFT PANEL — Study Partner / Jitsi Video
-    -------------------------------------------------------- */
-    .left-panel {
-      background: #1e293b;
-      border-right: 2px solid #334155;
-      display: flex;
-      flex-direction: column;
-      padding: 1.5rem;
-      gap: 1rem;
-      overflow: hidden;
-    }
-
-    .left-panel h2 {
-      font-size: 1.1rem;
-      color: #38bdf8;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .subject-row {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .subject-row input {
-      flex: 1;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 0.6rem 0.9rem;
-      color: #e2e8f0;
-      font-size: 0.95rem;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .subject-row input:focus { border-color: #38bdf8; }
-
-    .subject-row button {
-      width: auto;
-      padding: 0.6rem 1rem;
-      font-size: 0.85rem;
-      white-space: nowrap;
-    }
-
-    /* --------------------------------------------------------
-       JITSI CONTAINER
-       This is where the video call gets injected by the JS.
-    -------------------------------------------------------- */
-    #jitsi-container {
-      flex: 1;
-      background: #0f172a;
-      border-radius: 12px;
-      border: 2px dashed #334155;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #475569;
-      font-size: 0.9rem;
-      overflow: hidden;
-      position: relative;
-    }
-
-    #jitsi-placeholder {
-      text-align: center;
-      pointer-events: none;
-    }
-
-    #jitsi-placeholder svg {
-      opacity: 0.3;
-      margin-bottom: 0.5rem;
-    }
-
-    /* --------------------------------------------------------
-       RIGHT PANEL — AI Tutor
-    -------------------------------------------------------- */
-    .right-panel {
-      background: #111827;
-      display: flex;
-      flex-direction: column;
-      padding: 1.5rem;
-      gap: 1rem;
-      overflow-y: auto;
-    }
-
-    .right-panel h2 {
-      font-size: 1.1rem;
-      color: #a78bfa;    /* Purple accent for the AI section */
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    /* --------------------------------------------------------
-       AI QUESTION CARD
-       The styled box that shows the generated question.
-    -------------------------------------------------------- */
-    #question-area {
-      flex: 1;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      min-height: 200px;
-    }
-
-    #question-text {
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: #f1f5f9;
-      line-height: 1.5;
-    }
-
-    /* Each answer option button */
-    .option-btn {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      color: #cbd5e1;
-      padding: 0.65rem 1rem;
-      font-size: 0.9rem;
-      text-align: left;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .option-btn:hover { border-color: #a78bfa; color: #e2e8f0; }
-    .option-btn.correct { border-color: #22c55e; background: #14532d; color: #86efac; }
-    .option-btn.wrong   { border-color: #ef4444; background: #450a0a; color: #fca5a5; }
-
-    /* Spinner shown while waiting for the AI */
-    #loading-spinner {
+    /* ── STUDY TIMER (shown in header once session starts) ───────── */
+    #study-timer {
       display: none;
-      align-self: center;
-      width: 36px;
-      height: 36px;
-      border: 3px solid #334155;
-      border-top-color: #a78bfa;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      background: #0f172a; border: 1px solid #334155;
+      border-radius: 8px; padding: 0.3rem 0.9rem;
+      font-size: 0.85rem; font-weight: 600; color: #94a3b8;
+      align-items: center; gap: 0.4rem;
+    }
+    #study-timer.running { color: #38bdf8; border-color: #38bdf8; }
+    #study-timer.done    { color: #22c55e; border-color: #22c55e; }
+    #timer-text { font-variant-numeric: tabular-nums; font-size: 1rem; }
+
+    /* ── MAIN APP ────────────────────────────────────────────────── */
+    #app {
+      display: none;
+      height: calc(100vh - 52px);
+    }
+    .split-layout {
+      display: grid; grid-template-columns: 1fr 1fr;
+      height: 100%;
     }
 
+    /* ── LEFT PANEL — Jitsi ──────────────────────────────────────── */
+    .left-panel {
+      background: #1e293b; border-right: 2px solid #334155;
+      display: flex; flex-direction: column;
+      padding: 1.25rem; gap: 0.75rem; overflow: hidden;
+    }
+    .left-panel h2 { font-size: 1rem; color: #38bdf8; display: flex; align-items: center; gap: 0.4rem; }
+    .subject-row { display: flex; gap: 0.5rem; }
+    .subject-row input {
+      flex: 1; background: #0f172a; border: 1px solid #334155;
+      border-radius: 8px; padding: 0.6rem 0.9rem;
+      color: #e2e8f0; font-size: 0.9rem; outline: none; transition: border-color 0.2s;
+    }
+    .subject-row input:focus { border-color: #38bdf8; }
+    .subject-row button { width: auto; padding: 0.6rem 1rem; font-size: 0.82rem; white-space: nowrap; }
+    #jitsi-container {
+      flex: 1; background: #0f172a; border-radius: 10px;
+      border: 2px dashed #334155; display: flex;
+      align-items: center; justify-content: center;
+      color: #475569; overflow: hidden; position: relative;
+    }
+    #jitsi-placeholder { text-align: center; }
+    #jitsi-placeholder p { font-size: 0.85rem; margin-top: 0.4rem; }
+
+    /* ── RIGHT PANEL — AI Tutor ──────────────────────────────────── */
+    .right-panel {
+      background: #111827; display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* Tab bar */
+    .tab-bar {
+      display: flex; background: #1e293b; border-bottom: 2px solid #334155;
+      padding: 0 1rem;
+    }
+    .tab-btn {
+      background: none; border: none; color: #64748b;
+      padding: 0.75rem 1rem; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; border-bottom: 2px solid transparent;
+      margin-bottom: -2px; transition: color 0.15s, border-color 0.15s;
+      text-transform: uppercase; letter-spacing: 0.4px;
+      display: flex; align-items: center; gap: 0.3rem;
+    }
+    .tab-btn:hover { color: #e2e8f0; }
+    .tab-btn.active { color: #a78bfa; border-bottom-color: #a78bfa; }
+    .tab-btn.locked { color: #334155; cursor: default; }
+    .tab-btn.unlocked { color: #22c55e; }
+    .tab-btn.unlocked.active { border-bottom-color: #22c55e; }
+
+    /* Tab content panes */
+    .tab-pane { display: none; flex: 1; overflow-y: auto; padding: 1.25rem; }
+    .tab-pane.active { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    /* Empty / loading states */
+    .empty-state {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      color: #475569; text-align: center; gap: 0.5rem;
+    }
+    .empty-state p { font-size: 0.9rem; line-height: 1.5; }
+    .spinner {
+      width: 32px; height: 32px; border: 3px solid #334155;
+      border-top-color: #a78bfa; border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: auto;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    #answer-reveal {
-      font-size: 0.9rem;
-      color: #22c55e;
-      font-weight: 600;
-      display: none;
+    /* ── NOTES TAB ───────────────────────────────────────────────── */
+    .note-item {
+      background: #1e293b; border-left: 3px solid #a78bfa;
+      border-radius: 0 8px 8px 0; padding: 0.65rem 0.9rem;
+      font-size: 0.88rem; line-height: 1.5; color: #cbd5e1;
     }
 
-    #ai-error {
-      color: #f87171;
-      font-size: 0.85rem;
-      display: none;
+    /* ── FLASHCARD TAB ───────────────────────────────────────────── */
+    .flashcard-wrap {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1rem;
     }
+    .flashcard {
+      width: 100%; max-width: 400px; height: 180px;
+      perspective: 800px; cursor: pointer;
+    }
+    .flashcard-inner {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d; transition: transform 0.45s ease;
+    }
+    .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute; inset: 0;
+      background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 1.25rem; text-align: center; backface-visibility: hidden;
+    }
+    .card-face.back { transform: rotateY(180deg); background: #1a2744; border-color: #a78bfa; }
+    .card-face .label {
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.6px;
+      color: #475569; margin-bottom: 0.5rem;
+    }
+    .card-face .content { font-size: 0.95rem; color: #e2e8f0; line-height: 1.5; }
+    .card-face.back .content { color: #c4b5fd; }
+    .card-hint { font-size: 0.75rem; color: #475569; }
+    .card-nav {
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .card-nav button {
+      background: #1e293b; border: 1px solid #334155; color: #94a3b8;
+      border-radius: 8px; padding: 0.4rem 1rem; cursor: pointer; font-size: 0.85rem;
+      transition: all 0.15s;
+    }
+    .card-nav button:hover:not(:disabled) { border-color: #a78bfa; color: #e2e8f0; }
+    .card-nav button:disabled { opacity: 0.3; cursor: default; }
+    .card-counter { font-size: 0.85rem; color: #64748b; min-width: 50px; text-align: center; }
 
-    /* Empty state shown before first question */
-    #empty-state {
-      color: #475569;
-      text-align: center;
-      margin: auto;
+    /* ── VIDEOS TAB ──────────────────────────────────────────────── */
+    .video-card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+      padding: 0.9rem 1rem; display: flex; align-items: center; gap: 0.75rem;
     }
+    .video-thumb {
+      width: 52px; height: 38px; background: #0f172a; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .video-thumb svg { color: #ef4444; }
+    .video-info { flex: 1; }
+    .video-title { font-size: 0.88rem; color: #e2e8f0; line-height: 1.4; margin-bottom: 0.2rem; }
+    .watch-btn {
+      background: #ef4444; color: white; border: none; border-radius: 6px;
+      padding: 0.35rem 0.75rem; font-size: 0.75rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap; text-decoration: none;
+      display: inline-block; transition: background 0.15s;
+    }
+    .watch-btn:hover { background: #dc2626; }
+
+    /* ── CHALLENGE TAB ───────────────────────────────────────────── */
+    .challenge-locked {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1rem; text-align: center;
+    }
+    .lock-icon { font-size: 2.5rem; }
+    .challenge-locked h3 { color: #f1f5f9; font-size: 1.1rem; }
+    .challenge-locked p  { color: #64748b; font-size: 0.85rem; line-height: 1.5; }
+    .unlock-progress-bar {
+      width: 100%; max-width: 240px; height: 8px;
+      background: #1e293b; border-radius: 4px; overflow: hidden;
+    }
+    .unlock-progress-fill {
+      height: 100%; background: #a78bfa; border-radius: 4px;
+      width: 0%; transition: width 0.5s;
+    }
+    .time-remaining { font-size: 1.4rem; font-weight: 700; color: #a78bfa; font-variant-numeric: tabular-nums; }
+
+    /* Quiz UI */
+    .quiz-header { text-align: center; }
+    .quiz-header h3 { color: #22c55e; font-size: 1rem; margin-bottom: 0.2rem; }
+    .quiz-header p  { color: #64748b; font-size: 0.8rem; }
+    .quiz-progress { font-size: 0.8rem; color: #64748b; text-align: center; }
+    .quiz-question { font-size: 0.95rem; font-weight: 600; color: #f1f5f9; line-height: 1.5; }
+    .quiz-option {
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      color: #cbd5e1; padding: 0.6rem 0.9rem; font-size: 0.88rem;
+      text-align: left; cursor: pointer; transition: all 0.15s; width: 100%;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: #a78bfa; color: #e2e8f0; }
+    .quiz-option.correct  { border-color: #22c55e; background: #14532d; color: #86efac; }
+    .quiz-option.wrong    { border-color: #ef4444; background: #450a0a; color: #fca5a5; }
+    .quiz-option:disabled { cursor: default; }
+    .quiz-feedback { font-size: 0.85rem; font-weight: 600; text-align: center; }
+    .quiz-feedback.correct { color: #22c55e; }
+    .quiz-feedback.wrong   { color: #f87171; }
+    .next-btn {
+      background: #a78bfa; color: white; border: none; border-radius: 8px;
+      padding: 0.6rem 1.5rem; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; margin: 0 auto; transition: background 0.15s;
+    }
+    .next-btn:hover { background: #9061f9; }
+    .score-card {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 0.75rem; text-align: center;
+    }
+    .score-number { font-size: 3rem; font-weight: 800; color: #22c55e; }
+    .score-label  { color: #94a3b8; font-size: 0.9rem; }
+    .retake-btn {
+      background: #1e293b; border: 1px solid #334155; color: #a78bfa;
+      border-radius: 8px; padding: 0.55rem 1.25rem; font-size: 0.85rem;
+      cursor: pointer; font-weight: 600; transition: all 0.15s;
+    }
+    .retake-btn:hover { border-color: #a78bfa; }
+
+    /* Error with retry */
+    .error-box {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 0.6rem; text-align: center;
+    }
+    .error-box p  { color: #f87171; font-size: 0.85rem; }
+    .retry-btn {
+      background: none; border: 1px solid #334155; color: #94a3b8;
+      border-radius: 8px; padding: 0.4rem 1rem; font-size: 0.8rem;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .retry-btn:hover { border-color: #a78bfa; color: #e2e8f0; }
   </style>
 </head>
-
 <body>
 
-  <!-- ============================================================
-       LOGIN OVERLAY
-       The user must enter correct credentials before seeing
-       the main app. JavaScript hides this on successful login.
-  ============================================================ -->
-  <div id="login-overlay">
-    <div class="login-card">
-      <h2>Welcome to StudySync</h2>
-      <p>Sign in to find a study partner and get AI-powered questions.</p>
-
-      <!-- Login form — submitting it calls handleLogin() in script.js -->
-      <form id="login-form">
-        <label for="username">Username</label>
-        <input id="username" type="text" placeholder="student" autocomplete="username" />
-
-        <label for="password">Password</label>
-        <input id="password" type="password" placeholder="hackathon" autocomplete="current-password" />
-
-        <button class="primary-btn" type="submit" id="login-btn">Sign In</button>
-      </form>
-
-      <!-- This paragraph shows error messages if login fails -->
-      <p id="login-error"></p>
-    </div>
+<!-- ── LOGIN OVERLAY ──────────────────────────────────────────── -->
+<div id="login-overlay">
+  <div class="login-card">
+    <h2>Welcome to StudySync</h2>
+    <p>Sign in to find a study partner and unlock AI-powered learning tools.</p>
+    <form id="login-form">
+      <label for="username">Username</label>
+      <input id="username" type="text" placeholder="student" autocomplete="username" />
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="hackathon" autocomplete="current-password" />
+      <button class="primary-btn" type="submit" id="login-btn">Sign In</button>
+    </form>
+    <p id="login-error"></p>
   </div>
+</div>
 
-  <!-- ============================================================
-       MAIN APPLICATION
-       Hidden until login succeeds (display: none in CSS).
-  ============================================================ -->
-
-  <header>
+<!-- ── HEADER ─────────────────────────────────────────────────── -->
+<header>
+  <div class="header-left">
     <h1>StudySync</h1>
     <span class="badge">Hackathon Demo</span>
-  </header>
+  </div>
+  <!-- Study timer — appears once a session starts -->
+  <div id="study-timer">
+    ⏱ <span id="timer-text">0:00</span> <span style="color:#475569;font-size:0.75rem;">/ 10:00 to unlock challenge</span>
+  </div>
+</header>
 
-  <div id="app">
-    <div class="split-layout">
+<!-- ── MAIN APP ───────────────────────────────────────────────── -->
+<div id="app">
+  <div class="split-layout">
 
-      <!-- ======================================================
-           LEFT PANEL: Find a Study Partner + Video Call
-      ====================================================== -->
-      <div class="left-panel">
-        <h2>
-          <!-- Camera icon -->
-          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M15 10l4.553-2.07A1 1 0 0121 8.845v6.31a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+    <!-- LEFT: Video Call -->
+    <div class="left-panel">
+      <h2>
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M15 10l4.553-2.07A1 1 0 0121 8.845v6.31a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+        </svg>
+        Find a Study Partner
+      </h2>
+      <div class="subject-row">
+        <input id="subject-input" type="text" placeholder="Enter any subject (e.g. Photosynthesis)" />
+        <button class="primary-btn" id="find-partner-btn">Find Partner</button>
+      </div>
+      <!--
+        JITSI CONTAINER: The Jitsi External API injects a live video
+        call iframe into this empty div when the user clicks Find Partner.
+        Students typing the same subject land in the same room automatically.
+      -->
+      <div id="jitsi-container">
+        <div id="jitsi-placeholder">
+          <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path d="M17 20H7a4 4 0 01-4-4V8a4 4 0 014-4h10a4 4 0 014 4v8a4 4 0 01-4 4z"/>
+            <path d="M15 10l4.553-2.07A1 1 0 0121 8.845v6.31a1 1 0 01-1.447.894L15 14"/>
           </svg>
-          Find a Study Partner
-        </h2>
-
-        <!-- The user types a subject here, then clicks the button -->
-        <div class="subject-row">
-          <input
-            id="subject-input"
-            type="text"
-            placeholder="Enter any subject (e.g. Photosynthesis)"
-          />
-          <button class="primary-btn" id="find-partner-btn">Find Partner</button>
+          <p>Video call appears here</p>
         </div>
+      </div>
+    </div>
 
-        <!--
-          JITSI CONTAINER
-          This empty div is where the Jitsi video call iframe
-          gets injected by JavaScript (using the Jitsi External API).
-          It starts empty and fills up once the user clicks the button.
-        -->
-        <div id="jitsi-container">
-          <div id="jitsi-placeholder">
-            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path d="M17 20H7a4 4 0 01-4-4V8a4 4 0 014-4h10a4 4 0 014 4v8a4 4 0 01-4 4z"/>
-              <path d="M15 10l4.553-2.07A1 1 0 0121 8.845v6.31a1 1 0 01-1.447.894L15 14"/>
-            </svg>
-            <p>Video call appears here</p>
-          </div>
+    <!-- RIGHT: AI Tutor with tabs -->
+    <div class="right-panel">
+
+      <!-- Tab navigation bar -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="notes">📄 Notes</button>
+        <button class="tab-btn" data-tab="flashcards">🃏 Flashcards</button>
+        <button class="tab-btn" data-tab="videos">▶ Videos</button>
+        <button class="tab-btn locked" data-tab="challenge" id="challenge-tab-btn">🔒 Challenge</button>
+      </div>
+
+      <!-- NOTES PANE -->
+      <div class="tab-pane active" id="pane-notes">
+        <div class="empty-state" id="notes-empty">
+          <p>Enter a subject and click <strong>Find Partner</strong><br/>to load AI-generated study notes.</p>
         </div>
       </div>
 
-      <!-- ======================================================
-           RIGHT PANEL: AI Tutor
-      ====================================================== -->
-      <div class="right-panel">
-        <h2>
-          <!-- Sparkle icon -->
-          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6L12 2z"/>
-          </svg>
-          AI Tutor
-        </h2>
-
-        <!-- The box where the AI question and answer options appear -->
-        <div id="question-area">
-
-          <!-- Shown while waiting for the Gemini API to respond -->
-          <div id="loading-spinner"></div>
-
-          <!-- Shown before any question has been generated -->
-          <div id="empty-state">
-            <p>Click <strong>Find Partner</strong> to get an AI question<br />about your subject.</p>
-          </div>
-
-          <!-- The question text from Gemini — filled in by JavaScript -->
-          <p id="question-text"></p>
-
-          <!-- Answer option buttons — added dynamically by JavaScript -->
-          <div id="options-list"></div>
-
-          <!-- Shows the correct answer after the user picks one -->
-          <p id="answer-reveal"></p>
-
-          <!-- Shows if the AI call fails, with a retry button -->
-          <div id="ai-error-area" style="display:none; flex-direction:column; align-items:center; gap:0.75rem;">
-            <p id="ai-error" style="color:#f87171; font-size:0.85rem;"></p>
-            <button class="primary-btn" id="retry-btn" style="width:auto; padding:0.5rem 1.5rem; font-size:0.85rem;">
-              Try Again
-            </button>
-          </div>
+      <!-- FLASHCARDS PANE -->
+      <div class="tab-pane" id="pane-flashcards">
+        <div class="empty-state" id="flashcards-empty">
+          <p>Enter a subject and click <strong>Find Partner</strong><br/>to generate flashcards.</p>
         </div>
+      </div>
+
+      <!-- VIDEOS PANE -->
+      <div class="tab-pane" id="pane-videos">
+        <div class="empty-state" id="videos-empty">
+          <p>Enter a subject and click <strong>Find Partner</strong><br/>to get video recommendations.</p>
+        </div>
+      </div>
+
+      <!-- CHALLENGE PANE -->
+      <div class="tab-pane" id="pane-challenge">
+        <!-- Shown while locked -->
+        <div class="challenge-locked" id="challenge-locked">
+          <div class="lock-icon">🔒</div>
+          <h3>Challenge Locked</h3>
+          <p>Study for 10 minutes to unlock<br/>the full 5-question quiz challenge.</p>
+          <div class="time-remaining" id="time-remaining">10:00</div>
+          <div class="unlock-progress-bar">
+            <div class="unlock-progress-fill" id="unlock-fill"></div>
+          </div>
+          <p style="font-size:0.78rem;color:#475569;">Start a session to begin the timer.</p>
+        </div>
+        <!-- Shown when unlocked and quiz not yet loaded -->
+        <div class="empty-state" id="challenge-unlocked-empty" style="display:none;">
+          <p style="color:#22c55e;font-weight:600;">Challenge Unlocked!</p>
+          <p>Loading your quiz…</p>
+          <div class="spinner"></div>
+        </div>
+        <!-- Quiz rendered here -->
+        <div id="quiz-container" style="display:none; flex-direction:column; gap:0.75rem;"></div>
       </div>
 
     </div>
   </div>
+</div>
 
-  <!--
-    Load our frontend logic AFTER all the HTML has been parsed.
-    Putting the script at the bottom of body ensures all the
-    elements above (like #login-form, #jitsi-container, etc.)
-    already exist when the script runs.
-  -->
-  <script src="/script.js"></script>
-
+<script src="/script.js"></script>
 </body>
 </html>

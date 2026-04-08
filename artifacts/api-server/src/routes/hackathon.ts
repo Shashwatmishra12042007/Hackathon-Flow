@@ -1,7 +1,8 @@
 // ============================================================
-// hackathon.ts — The two main API routes for our prototype:
-//   POST /api/login           → simulated authentication
-//   POST /api/generate-question → AI-powered question via Gemini
+// hackathon.ts — All API routes for the StudySync prototype:
+//   POST /api/login            → simulated authentication
+//   POST /api/generate-question → one AI multiple-choice question
+//   POST /api/study-material   → notes, flashcards, quiz, or video ideas
 // ============================================================
 
 import { Router } from "express";
@@ -121,6 +122,94 @@ hackathonRouter.post("/generate-question", async (req, res) => {
       res.status(429).json({ error: "AI quota exceeded — the free daily limit has been reached. Please wait a few minutes and try again." });
     } else {
       res.status(500).json({ error: "Failed to generate question from AI. Please try again." });
+    }
+  }
+});
+
+// -------------------------------------------------------
+// ROUTE 3: POST /api/study-material
+// -------------------------------------------------------
+// A single endpoint that powers four different study tools.
+// The "type" field in the request body controls what Gemini
+// generates: notes, flashcards, a quiz, or video ideas.
+// -------------------------------------------------------
+hackathonRouter.post("/study-material", async (req, res) => {
+  const { subject, type } = req.body as {
+    subject: string;
+    type: "notes" | "flashcards" | "quiz" | "videos";
+  };
+
+  if (!subject || !type) {
+    res.status(400).json({ error: "Please provide both subject and type." });
+    return;
+  }
+
+  const apiKey = process.env["GEMINI_API_KEY"];
+  if (!apiKey) {
+    res.status(500).json({ error: "Server is missing the GEMINI_API_KEY." });
+    return;
+  }
+
+  // Build a different prompt depending on what kind of content is requested.
+  // Each prompt instructs Gemini to return clean JSON in a specific shape.
+  const prompts: Record<string, string> = {
+    notes: `
+      Generate 8 concise study notes (bullet points) about: "${subject}".
+      Return ONLY valid JSON — no extra text:
+      { "notes": ["note 1", "note 2", "note 3", "note 4", "note 5", "note 6", "note 7", "note 8"] }
+    `,
+    flashcards: `
+      Create 6 flashcards to help a student learn: "${subject}".
+      Each card has a question on the front and a short answer on the back.
+      Return ONLY valid JSON — no extra text:
+      { "cards": [{"front": "Question?", "back": "Answer"}, ...] }
+    `,
+    quiz: `
+      Create a 5-question multiple-choice quiz about: "${subject}".
+      Each question must have exactly 4 options labeled A), B), C), D).
+      Return ONLY valid JSON — no extra text:
+      {
+        "questions": [
+          {
+            "question": "Question text?",
+            "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
+            "answer": "A) ..."
+          }
+        ]
+      }
+    `,
+    videos: `
+      Suggest 4 specific YouTube video topics that would help a student learn: "${subject}".
+      Make each title specific and searchable (like actual YouTube video titles).
+      Return ONLY valid JSON — no extra text:
+      { "videos": [{"title": "Video title here", "searchQuery": "youtube search terms here"}, ...] }
+    `,
+  };
+
+  const prompt = prompts[type];
+  if (!prompt) {
+    res.status(400).json({ error: `Unknown type: ${type}` });
+    return;
+  }
+
+  try {
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-lite" });
+    const result = await model.generateContent(prompt);
+    const rawText = result.response.text().trim();
+
+    // Strip any markdown code fences Gemini might wrap around the JSON.
+    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/, "");
+    const data = JSON.parse(cleaned);
+
+    res.json(data);
+  } catch (err) {
+    req.log.error({ err }, "Gemini study-material error");
+    const message = (err as Error).message || "";
+    if (message.includes("429") || message.includes("quota") || message.includes("Too Many Requests")) {
+      res.status(429).json({ error: "AI quota exceeded — please wait a few minutes and try again." });
+    } else {
+      res.status(500).json({ error: "Failed to generate study material. Please try again." });
     }
   }
 });
