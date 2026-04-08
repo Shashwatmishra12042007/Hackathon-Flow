@@ -76,8 +76,10 @@ hackathonRouter.post("/generate-question", async (req, res) => {
     const genAI = new GoogleGenerativeAI(apiKey);
 
     // 2. Pick the model we want to use.
-    //    "gemini-1.5-flash" is fast and free-tier friendly.
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    //    "gemini-2.0-flash-lite" is fast, lightweight, and available on
+    //    the free tier of this API key. No special API version needed —
+    //    it works with the default v1beta endpoint.
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-lite" });
 
     // 3. Build the prompt. We tell Gemini exactly what format we want
     //    so we can parse it reliably on the frontend.
@@ -110,9 +112,16 @@ hackathonRouter.post("/generate-question", async (req, res) => {
     // 7. Send the structured question back to the frontend.
     res.json(questionData);
   } catch (err) {
-    // Something went wrong (network issue, bad JSON from AI, etc.).
+    // Something went wrong (network issue, quota exceeded, bad JSON from AI, etc.).
     req.log.error({ err }, "Gemini API error");
-    res.status(500).json({ error: "Failed to generate question from AI." });
+
+    // Give the user a specific message if it's a quota / rate-limit issue.
+    const message = (err as Error).message || "";
+    if (message.includes("429") || message.includes("quota") || message.includes("Too Many Requests")) {
+      res.status(429).json({ error: "AI quota exceeded — the free daily limit has been reached. Please wait a few minutes and try again." });
+    } else {
+      res.status(500).json({ error: "Failed to generate question from AI. Please try again." });
+    }
   }
 });
 

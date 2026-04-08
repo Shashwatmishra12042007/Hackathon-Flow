@@ -36,7 +36,12 @@ const emptyState      = document.getElementById("empty-state");
 const questionText    = document.getElementById("question-text");
 const optionsList     = document.getElementById("options-list");
 const answerReveal    = document.getElementById("answer-reveal");
+const aiErrorArea     = document.getElementById("ai-error-area");
 const aiError         = document.getElementById("ai-error");
+const retryBtn        = document.getElementById("retry-btn");
+
+// Track the last subject so the retry button can re-fetch for the same subject.
+let lastSubject = "";
 
 // We'll store the Jitsi API instance here so we can
 // destroy and recreate the call if the user changes subject.
@@ -197,13 +202,16 @@ function startJitsiCall(subject) {
 // the right-hand AI Tutor panel.
 // -------------------------------------------------------
 async function fetchAIQuestion(subject) {
+  // Remember this subject so the retry button can call this function again.
+  lastSubject = subject;
+
   // Reset the UI to a clean state before the new question arrives.
   emptyState.style.display    = "none";
   questionText.textContent    = "";
   optionsList.innerHTML       = "";
   answerReveal.style.display  = "none";
   answerReveal.textContent    = "";
-  aiError.style.display       = "none";
+  aiErrorArea.style.display   = "none";
   aiError.textContent         = "";
   loadingSpinner.style.display = "block";  // Show spinner
 
@@ -219,7 +227,9 @@ async function fetchAIQuestion(subject) {
     loadingSpinner.style.display = "none";
 
     if (!response.ok) {
-      throw new Error(`Server returned ${response.status}`);
+      // Read the error message from the server so we can show it to the user.
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || `Server returned ${response.status}`);
     }
 
     // The server returns JSON shaped like:
@@ -268,10 +278,22 @@ async function fetchAIQuestion(subject) {
     });
 
   } catch (err) {
-    // Something went wrong — show a friendly error.
+    // Something went wrong — show a friendly error with a retry button.
     loadingSpinner.style.display = "none";
-    aiError.textContent = "Failed to load an AI question. Please try again.";
-    aiError.style.display = "block";
+    // Show the real error message from the server (e.g. quota exceeded message).
+    aiError.textContent = err.message || "Failed to load an AI question. Please try again.";
+    aiErrorArea.style.display = "flex";   // Show the error + retry button
     console.error("AI question error:", err);
   }
 }
+
+// -------------------------------------------------------
+// RETRY BUTTON
+// When the AI fails, this button lets the user try again
+// without having to click "Find Partner" all over again.
+// -------------------------------------------------------
+retryBtn.addEventListener("click", () => {
+  if (lastSubject) {
+    fetchAIQuestion(lastSubject);
+  }
+});

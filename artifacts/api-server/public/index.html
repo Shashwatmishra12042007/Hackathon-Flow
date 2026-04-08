@@ -454,8 +454,13 @@
           <!-- Shows the correct answer after the user picks one -->
           <p id="answer-reveal"></p>
 
-          <!-- Shows if the AI call fails -->
-          <p id="ai-error"></p>
+          <!-- Shows if the AI call fails, with a retry button -->
+          <div id="ai-error-area" style="display:none; flex-direction:column; align-items:center; gap:0.75rem;">
+            <p id="ai-error" style="color:#f87171; font-size:0.85rem;"></p>
+            <button class="primary-btn" id="retry-btn" style="width:auto; padding:0.5rem 1.5rem; font-size:0.85rem;">
+              Try Again
+            </button>
+          </div>
         </div>
       </div>
 
