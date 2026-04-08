@@ -160,8 +160,18 @@ function startJitsiCall(subject) {
     width: "100%",
     height: "100%",
     configOverwrite: {
-      startWithAudioMuted: true,  // Polite default: mic off on join
+      startWithAudioMuted: true,    // Polite default: mic off on join
       startWithVideoMuted: false,
+      // Disable the "waiting for moderator" / pre-join lobby screen.
+      // Without this, participants see "No moderators have yet arrived"
+      // and are blocked from entering the room.
+      prejoinPageEnabled: false,
+      // Turn off the lobby entirely so anyone with the room name
+      // can join immediately without needing approval.
+      lobby: {
+        autoKnock: false,
+        enableChat: false,
+      },
     },
     interfaceConfigOverwrite: {
       SHOW_JITSI_WATERMARK: false,
