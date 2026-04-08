@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudySync — Hackathon Prototype</title>
+
+  <!--
+    ============================================================
+    JITSI EXTERNAL API
+    This script lets us embed a live video call room directly
+    inside our page using just a few lines of JavaScript.
+    ============================================================
+  -->
+  <script src="https://meet.jit.si/external_api.js"></script>
+
+  <style>
+    /* --------------------------------------------------------
+       GLOBAL RESET & BASE STYLES
+       Sets consistent box-sizing and removes default margins.
+    -------------------------------------------------------- */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0f172a;    /* Deep navy background */
+      color: #e2e8f0;         /* Light grey text */
+      min-height: 100vh;
+    }
+
+    /* --------------------------------------------------------
+       HEADER BAR
+    -------------------------------------------------------- */
+    header {
+      background: #1e293b;
+      padding: 1rem 2rem;
+      border-bottom: 2px solid #334155;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      color: #38bdf8;   /* Sky blue accent */
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header .badge {
+      background: #0ea5e9;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* --------------------------------------------------------
+       LOGIN OVERLAY
+       Covers the whole screen until the user logs in.
+       Once logged in, we hide this with JavaScript.
+    -------------------------------------------------------- */
+    #login-overlay {
+      position: fixed;
+      inset: 0;               /* top: 0, right: 0, bottom: 0, left: 0 */
+      background: rgba(15, 23, 42, 0.97);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;           /* Sit on top of everything */
+    }
+
+    .login-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+    }
+
+    .login-card h2 {
+      font-size: 1.4rem;
+      color: #f1f5f9;
+      margin-bottom: 0.4rem;
+    }
+
+    .login-card p {
+      color: #94a3b8;
+      font-size: 0.875rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .login-card label {
+      display: block;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.3rem;
+    }
+
+    .login-card input {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .login-card input:focus {
+      border-color: #38bdf8;
+    }
+
+    /* --------------------------------------------------------
+       SHARED BUTTON STYLE
+    -------------------------------------------------------- */
+    button.primary-btn {
+      width: 100%;
+      background: #0ea5e9;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button.primary-btn:hover { background: #0284c7; }
+    button.primary-btn:active { transform: scale(0.98); }
+    button.primary-btn:disabled { background: #334155; cursor: not-allowed; }
+
+    #login-error {
+      color: #f87171;
+      font-size: 0.85rem;
+      margin-top: 0.75rem;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    /* --------------------------------------------------------
+       MAIN APP LAYOUT
+       Hidden until the user logs in.
+       Split into two panels side by side.
+    -------------------------------------------------------- */
+    #app {
+      display: none;            /* Hidden by default; JS shows it on login */
+      height: calc(100vh - 60px);
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;   /* Two equal columns */
+      height: 100%;
+      gap: 0;
+    }
+
+    /* --------------------------------------------------------
+       LEFT PANEL — Study Partner / Jitsi Video
+    -------------------------------------------------------- */
+    .left-panel {
+      background: #1e293b;
+      border-right: 2px solid #334155;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+      gap: 1rem;
+      overflow: hidden;
+    }
+
+    .left-panel h2 {
+      font-size: 1.1rem;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .subject-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .subject-row input {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.6rem 0.9rem;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .subject-row input:focus { border-color: #38bdf8; }
+
+    .subject-row button {
+      width: auto;
+      padding: 0.6rem 1rem;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    /* --------------------------------------------------------
+       JITSI CONTAINER
+       This is where the video call gets injected by the JS.
+    -------------------------------------------------------- */
+    #jitsi-container {
+      flex: 1;
+      background: #0f172a;
+      border-radius: 12px;
+      border: 2px dashed #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #475569;
+      font-size: 0.9rem;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #jitsi-placeholder {
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #jitsi-placeholder svg {
+      opacity: 0.3;
+      margin-bottom: 0.5rem;
+    }
+
+    /* --------------------------------------------------------
+       RIGHT PANEL — AI Tutor
+    -------------------------------------------------------- */
+    .right-panel {
+      background: #111827;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+      gap: 1rem;
+      overflow-y: auto;
+    }
+
+    .right-panel h2 {
+      font-size: 1.1rem;
+      color: #a78bfa;    /* Purple accent for the AI section */
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* --------------------------------------------------------
+       AI QUESTION CARD
+       The styled box that shows the generated question.
+    -------------------------------------------------------- */
+    #question-area {
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-height: 200px;
+    }
+
+    #question-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      line-height: 1.5;
+    }
+
+    /* Each answer option button */
+    .option-btn {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #cbd5e1;
+      padding: 0.65rem 1rem;
+      font-size: 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .option-btn:hover { border-color: #a78bfa; color: #e2e8f0; }
+    .option-btn.correct { border-color: #22c55e; background: #14532d; color: #86efac; }
+    .option-btn.wrong   { border-color: #ef4444; background: #450a0a; color: #fca5a5; }
+
+    /* Spinner shown while waiting for the AI */
+    #loading-spinner {
+      display: none;
+      align-self: center;
+      width: 36px;
+      height: 36px;
+      border: 3px solid #334155;
+      border-top-color: #a78bfa;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #answer-reveal {
+      font-size: 0.9rem;
+      color: #22c55e;
+      font-weight: 600;
+      display: none;
+    }
+
+    #ai-error {
+      color: #f87171;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    /* Empty state shown before first question */
+    #empty-state {
+      color: #475569;
+      text-align: center;
+      margin: auto;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       LOGIN OVERLAY
+       The user must enter correct credentials before seeing
+       the main app. JavaScript hides this on successful login.
+  ============================================================ -->
+  <div id="login-overlay">
+    <div class="login-card">
+      <h2>Welcome to StudySync</h2>
+      <p>Sign in to find a study partner and get AI-powered questions.</p>
+
+      <!-- Login form — submitting it calls handleLogin() in script.js -->
+      <form id="login-form">
+        <label for="username">Username</label>
+        <input id="username" type="text" placeholder="student" autocomplete="username" />
+
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="hackathon" autocomplete="current-password" />
+
+        <button class="primary-btn" type="submit" id="login-btn">Sign In</button>
+      </form>
+
+      <!-- This paragraph shows error messages if login fails -->
+      <p id="login-error"></p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MAIN APPLICATION
+       Hidden until login succeeds (display: none in CSS).
+  ============================================================ -->
+
+  <header>
+    <h1>StudySync</h1>
+    <span class="badge">Hackathon Demo</span>
+  </header>
+
+  <div id="app">
+    <div class="split-layout">
+
+      <!-- ======================================================
+           LEFT PANEL: Find a Study Partner + Video Call
+      ====================================================== -->
+      <div class="left-panel">
+        <h2>
+          <!-- Camera icon -->
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M15 10l4.553-2.07A1 1 0 0121 8.845v6.31a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+          </svg>
+          Find a Study Partner
+        </h2>
+
+        <!-- The user types a subject here, then clicks the button -->
+        <div class="subject-row">
+          <input
+            id="subject-input"
+            type="text"
+            placeholder="Enter any subject (e.g. Photosynthesis)"
+          />
+          <button class="primary-btn" id="find-partner-btn">Find Partner</button>
+        </div>
+
+        <!--
+          JITSI CONTAINER
+          This empty div is where the Jitsi video call iframe
+          gets injected by JavaScript (using the Jitsi External API).
+          It starts empty and fills up once the user clicks the button.
+        -->
+        <div id="jitsi-container">
+          <div id="jitsi-placeholder">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path d="M17 20H7a4 4 0 01-4-4V8a4 4 0 014-4h10a4 4 0 014 4v8a4 4 0 01-4 4z"/>
+              <path d="M15 10l4.553-2.07A1 1 0 0121 8.845v6.31a1 1 0 01-1.447.894L15 14"/>
+            </svg>
+            <p>Video call appears here</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           RIGHT PANEL: AI Tutor
+      ====================================================== -->
+      <div class="right-panel">
+        <h2>
+          <!-- Sparkle icon -->
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6L12 2z"/>
+          </svg>
+          AI Tutor
+        </h2>
+
+        <!-- The box where the AI question and answer options appear -->
+        <div id="question-area">
+
+          <!-- Shown while waiting for the Gemini API to respond -->
+          <div id="loading-spinner"></div>
+
+          <!-- Shown before any question has been generated -->
+          <div id="empty-state">
+            <p>Click <strong>Find Partner</strong> to get an AI question<br />about your subject.</p>
+          </div>
+
+          <!-- The question text from Gemini — filled in by JavaScript -->
+          <p id="question-text"></p>
+
+          <!-- Answer option buttons — added dynamically by JavaScript -->
+          <div id="options-list"></div>
+
+          <!-- Shows the correct answer after the user picks one -->
+          <p id="answer-reveal"></p>
+
+          <!-- Shows if the AI call fails -->
+          <p id="ai-error"></p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!--
+    Load our frontend logic AFTER all the HTML has been parsed.
+    Putting the script at the bottom of body ensures all the
+    elements above (like #login-form, #jitsi-container, etc.)
+    already exist when the script runs.
+  -->
+  <script src="/script.js"></script>
+
+</body>
+</html>
